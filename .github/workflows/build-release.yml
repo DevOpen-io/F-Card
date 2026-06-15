@@ -41,8 +41,8 @@ jobs:
           body: |
             **Commit:** `${{ github.sha }}`
 
-            APK'yı indirmek için aşağıdaki dosyaya tıkla 👇
-            **`app-release.apk`** → Tüm Android cihazlar için çalışır
+            Click the file below to download the APK 👇
+            **`app-release.apk`** → Works on all Android devices
           files: build/app/outputs/flutter-apk/app-release.apk
           draft: false
           prerelease: false
