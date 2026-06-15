@@ -3,8 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:barcode_widget/barcode_widget.dart';
 import '../../../../domain/models/card.dart';
-import 'package:zcard/ui/core/theme.dart';
-import 'package:zcard/ui/core/card_utils.dart';
+import 'package:fcard/ui/core/theme.dart';
+import 'package:fcard/ui/core/card_utils.dart';
 import '../view_models/cards_view_model.dart';
 import '../../card_detail/views/card_detail_view.dart';
 import '../../scanner/views/scanner_view.dart';
@@ -1174,9 +1174,11 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
           Center(
             child: RepaintBoundary(
               child: Container(
-                padding: const EdgeInsets.symmetric(
+                padding: EdgeInsets.symmetric(
                   horizontal: AppTheme.spaceLG,
-                  vertical: AppTheme.spaceMD,
+                  vertical: is2DBarcode(card.barcodeType)
+                      ? AppTheme.spaceSM
+                      : AppTheme.spaceMD,
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -1192,8 +1194,8 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
                 child: BarcodeWidget(
                   barcode: getBarcodeType(card.barcodeType),
                   data: card.cardId,
-                  width: is2DBarcode(card.barcodeType) ? 100 : 200,
-                  height: is2DBarcode(card.barcodeType) ? 100 : 52,
+                  width: is2DBarcode(card.barcodeType) ? 90 : 200,
+                  height: is2DBarcode(card.barcodeType) ? 90 : 52,
                   drawText: false,
                   color: Colors.black,
                   errorBuilder: (context, error) {

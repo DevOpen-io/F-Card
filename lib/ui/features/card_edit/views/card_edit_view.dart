@@ -10,7 +10,7 @@ import 'package:palette_generator/palette_generator.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../../../../domain/models/card.dart';
-import 'package:zcard/ui/core/theme.dart';
+import 'package:fcard/ui/core/theme.dart';
 import '../../dashboard/view_models/cards_view_model.dart';
 
 class CardEditView extends StatefulWidget {

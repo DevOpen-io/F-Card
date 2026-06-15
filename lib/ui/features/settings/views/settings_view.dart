@@ -5,10 +5,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:zcard/ui/core/theme.dart';
+import 'package:fcard/ui/core/theme.dart';
 import '../view_models/settings_view_model.dart';
 import '../../dashboard/view_models/cards_view_model.dart';
-import 'package:zcard/data/services/import_export_service.dart';
+import 'package:fcard/data/services/import_export_service.dart';
 import '../widgets/import_progress_sheet.dart';
 import 'archived_cards_view.dart';
 

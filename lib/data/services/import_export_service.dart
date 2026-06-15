@@ -55,7 +55,7 @@ class ImportExportService {
     final archive = Archive();
     
     // Add encrypted database file
-    archive.addFile(ArchiveFile('database.zcard', encryptedBytes.length, encryptedBytes));
+    archive.addFile(ArchiveFile('database.fcard', encryptedBytes.length, encryptedBytes));
 
     // Gather images
     final docDir = await getApplicationDocumentsDirectory();
@@ -157,7 +157,7 @@ class ImportExportService {
 
     final archive = ZipDecoder().decodeBytes(bytes);
 
-    final dbFile = archive.findFile('database.zcard');
+    final dbFile = archive.findFile('database.fcard');
     if (dbFile == null) {
       throw Exception('Geçersiz yedek dosyası (veritabanı bulunamadı).');
     }

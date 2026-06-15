@@ -1,4 +1,4 @@
-package com.ziadoua.zcard.zcard
+package com.ziadoua.fcard
 
 import io.flutter.embedding.android.FlutterActivity
 

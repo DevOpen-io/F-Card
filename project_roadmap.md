@@ -1,4 +1,4 @@
-# zCard Proje Yol Haritası (Project Roadmap) - Flutter Geçiş Rehberi
+# F-Card Proje Yol Haritası (Project Roadmap) - Flutter Geçiş Rehberi
 
 Bu belge, mevcut Android uygulamasının (**com.ziadoua.zcard**) tüm temel özelliklerini, işlevlerini, veri modellerini ve platform entegrasyonlarını özetler. Bu analiz, uygulamanın Flutter ile yeniden yazılması sürecinde rehberlik etmesi amacıyla hazırlanmıştır.
 
@@ -61,7 +61,7 @@ Uygulamanın başlangıç ekranıdır ve kullanıcının kartlarını listeler.
     *   Toplu silme.
     *   Toplu arşivleme / arşivden çıkarma.
     *   Toplu grup ataması.
-*   **Dışarıdan Paylaşım Alımı:** Başka bir uygulamadan veya galeriden zCard'a görsel paylaşıldığında otomatik olarak barkod analizi ve kart ekleme ekranı açılır (`Intent.ACTION_SEND` entegrasyonu).
+*   **Dışarıdan Paylaşım Alımı:** Başka bir uygulamadan veya galeriden F-Card'a görsel paylaşıldığında otomatik olarak barkod analizi ve kart ekleme ekranı açılır (`Intent.ACTION_SEND` entegrasyonu).
 
 ### 2. Kart Görüntüleme Ekranı (`LoyaltyCardViewActivity`)
 Seçilen kartın barkodunu ve detaylarını gösteren ekrandır.
@@ -115,10 +115,10 @@ Uygulama, veri kaybını önlemek ve başka cihazlara geçişi kolaylaştırmak 
     *   Veritabanı kayıtları ve kart resimlerini bir araya getirerek şifreli bir **ZIP** dosyası oluşturur.
     *   Kullanıcı dışa aktarmadan önce şifre belirler ve zip dosyası bu şifreyle şifrelenir.
 *   **İçe Aktarma (Import):**
-    *   Yerel zCard yedeklerini (ZIP, JSON veya CSV formatında) geri yükleme.
+    *   Yerel F-Card yedeklerini (ZIP, JSON veya CSV formatında) geri yükleme.
     *   Şifreli ZIP dosyaları için parola sorma.
 *   **Rakip Uygulamalardan Geçiş Desteği:**
-    Uygulama, diğer popüler sadakat kartı uygulamalarının veri yedeklerini çözüp zCard formatına dönüştürebilir:
+    Uygulama, diğer popüler sadakat kartı uygulamalarının veri yedeklerini çözüp F-Card formatına dönüştürebilir:
     *   **Stocard** yedekleri içe aktarma desteği (`StocardImporter`).
     *   **Fidme** yedekleri içe aktarma desteği (`FidmeImporter`).
     *   **VoucherVault** yedekleri içe aktarma desteği (`VoucherVaultImporter`).

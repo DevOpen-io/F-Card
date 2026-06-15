@@ -1,4 +1,4 @@
-# zCard Arayüz Tasarım Yol Haritası (Design Roadmap) - Apple Wallet Konsepti
+# F-Card Arayüz Tasarım Yol Haritası (Design Roadmap) - Apple Wallet Konsepti
 
 Bu belge, uygulamanın Flutter geçişinde kullanılacak modern, minimalist ve üst düzey premium **Apple Wallet** tarzı arayüz tasarım (UI/UX) stratejisini özetler. Amaç, kartları ve barkodları karmaşık listeler yerine etkileşimli, şık ve dinamik bir yığın (stack) yapısında sunarak profesyonel bir kullanıcı deneyimi oluşturmaktır.
 

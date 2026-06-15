@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('zCard app smoke test', (WidgetTester tester) async {
+  testWidgets('F-Card app smoke test', (WidgetTester tester) async {
     // Set up mock initial values for SharedPreferences
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

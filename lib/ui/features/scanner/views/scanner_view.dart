@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:zcard/ui/core/theme.dart';
+import 'package:fcard/ui/core/theme.dart';
 import '../../card_edit/views/card_edit_view.dart';
 
 class ScannerView extends StatefulWidget {
