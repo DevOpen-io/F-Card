@@ -1,0 +1,48 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: "F-Card — Build #${{ github.run_number }}"
+          body: |
+            **Commit:** `${{ github.sha }}`
+
+            APK'yı indirmek için aşağıdaki dosyaya tıkla 👇
+            **`app-release.apk`** → Tüm Android cihazlar için çalışır
+          files: build/app/outputs/flutter-apk/app-release.apk
+          draft: false
+          prerelease: false
