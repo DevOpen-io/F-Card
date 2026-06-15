@@ -4,7 +4,10 @@ import '../../../core/theme.dart';
 
 class ImportProgressSheet extends StatefulWidget {
   final String title;
-  final Future<String> Function(void Function(String step, double progress) onProgress) importTask;
+  final Future<String> Function(
+    void Function(String step, double progress) onProgress,
+  )
+  importTask;
 
   const ImportProgressSheet({
     super.key,
@@ -122,7 +125,9 @@ class _ImportProgressSheetState extends State<ImportProgressSheet> {
                         child: CircularProgressIndicator(
                           value: _progress,
                           strokeWidth: 6,
-                          backgroundColor: isDark ? Colors.white10 : Colors.black12,
+                          backgroundColor: isDark
+                              ? Colors.white10
+                              : Colors.black12,
                           color: AppTheme.primaryBlue,
                         ),
                       ),
@@ -155,7 +160,9 @@ class _ImportProgressSheetState extends State<ImportProgressSheet> {
                     constraints: const BoxConstraints(maxHeight: 120),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withOpacity(0.03) : Colors.black.withOpacity(0.02),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.03)
+                          : Colors.black.withValues(alpha: 0.02),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: ListView.builder(
@@ -178,7 +185,9 @@ class _ImportProgressSheetState extends State<ImportProgressSheet> {
                                   _completedSteps[index],
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
-                                    color: isDark ? Colors.white60 : Colors.black54,
+                                    color: isDark
+                                        ? Colors.white60
+                                        : Colors.black54,
                                   ),
                                 ),
                               ),

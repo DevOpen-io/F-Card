@@ -10,6 +10,7 @@ import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../../../domain/models/card.dart';
 import 'package:zcard/ui/core/theme.dart';
+import 'package:zcard/ui/core/card_utils.dart';
 import '../../dashboard/view_models/cards_view_model.dart';
 import '../../card_edit/views/card_edit_view.dart';
 import '../../settings/view_models/settings_view_model.dart';
@@ -83,7 +84,7 @@ class _CardDetailViewState extends State<CardDetailView> {
 
     if (isMobile && _settings.isBrightnessMaximized) {
       try {
-        await ScreenBrightness().setScreenBrightness(1.0);
+        await ScreenBrightness().setApplicationScreenBrightness(1.0);
       } catch (e) {
         debugPrint('Error setting brightness: $e');
       }
@@ -103,7 +104,7 @@ class _CardDetailViewState extends State<CardDetailView> {
 
     if (isMobile && _settings.isBrightnessMaximized) {
       try {
-        await ScreenBrightness().resetScreenBrightness();
+        await ScreenBrightness().resetApplicationScreenBrightness();
       } catch (e) {
         debugPrint('Error resetting brightness: $e');
       }
@@ -133,7 +134,7 @@ class _CardDetailViewState extends State<CardDetailView> {
       );
     }
 
-    final textColor = _getContrastColor(card.headerColor);
+    final textColor = getContrastColor(card.headerColor);
 
     return Scaffold(
       appBar: AppBar(
@@ -284,10 +285,10 @@ class _CardDetailViewState extends State<CardDetailView> {
                   _isTransitionFinished
                       ? RepaintBoundary(
                           child: BarcodeWidget(
-                            barcode: _getBarcode(card.barcodeType),
+                            barcode: getBarcodeType(card.barcodeType),
                             data: card.cardId,
-                            width: _is2DBarcode(card.barcodeType) ? 180 : 250,
-                            height: _is2DBarcode(card.barcodeType) ? 180 : 90,
+                            width: is2DBarcode(card.barcodeType) ? 180 : 250,
+                            height: is2DBarcode(card.barcodeType) ? 180 : 90,
                             drawText: false,
                             color: Colors.black,
                             errorBuilder: (context, error) {
@@ -301,17 +302,17 @@ class _CardDetailViewState extends State<CardDetailView> {
                                 color: Colors.black,
                                 errorBuilder: (context, err) => Center(
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                    child: Text(
-                                      card.cardId,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.black,
-                                        fontWeight: FontWeight.bold,
-                                        letterSpacing: 2,
-                                      ),
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: Text(
+                                    card.cardId,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 2,
                                     ),
                                   ),
+                                ),
                                 ),
                               );
                             },
@@ -429,13 +430,13 @@ class _CardDetailViewState extends State<CardDetailView> {
                   if (card.validFrom != null)
                     _buildBackInfoRow(
                       'Başlangıç',
-                      _formatDate(card.validFrom!),
+                      formatCardDate(card.validFrom!),
                       textColor,
                     ),
                   if (card.expiry != null)
                     _buildBackInfoRow(
                       'Son Kullanma',
-                      _formatDate(card.expiry!),
+                      formatCardDate(card.expiry!),
                       textColor,
                     ),
                   const Divider(color: Colors.white24),
@@ -604,48 +605,6 @@ class _CardDetailViewState extends State<CardDetailView> {
         ),
       ],
     );
-  }
-
-  Barcode _getBarcode(String? type) {
-    switch (type?.toUpperCase()) {
-      case 'EAN_13':
-        return Barcode.ean13();
-      case 'EAN_8':
-        return Barcode.ean8();
-      case 'CODE_128':
-        return Barcode.code128();
-      case 'CODE_39':
-        return Barcode.code39();
-      case 'UPC_A':
-        return Barcode.upcA();
-      case 'UPC_E':
-        return Barcode.upcE();
-      case 'PDF_417':
-        return Barcode.pdf417();
-      case 'DATA_MATRIX':
-        return Barcode.dataMatrix();
-      case 'AZTEC':
-        return Barcode.aztec();
-      case 'QR_CODE':
-      default:
-        return Barcode.qrCode();
-    }
-  }
-
-  bool _is2DBarcode(String? type) {
-    if (type == null) return true;
-    final upper = type.toUpperCase();
-    return upper == 'QR_CODE' || upper == 'DATA_MATRIX' || upper == 'AZTEC';
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
-
-  Color _getContrastColor(int argbColor) {
-    final color = Color(argbColor);
-    final double luminance = color.computeLuminance();
-    return luminance > 0.5 ? Colors.black : Colors.white;
   }
 
   void _showBalanceUpdateDialog(BuildContext context, LoyaltyCard card) {

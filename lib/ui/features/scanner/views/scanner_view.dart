@@ -99,7 +99,7 @@ class _ScannerViewState extends State<ScannerView> with SingleTickerProviderStat
               return;
             }
           }
-        } else {
+        } else if (mounted) {
           // Fallback if no scanner controller (e.g. on Desktop):
           // Since mobile_scanner analysis isn't available, we warn or handle it
           ScaffoldMessenger.of(context).showSnackBar(

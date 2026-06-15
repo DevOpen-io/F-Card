@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/card.dart';
 import '../../domain/models/group.dart';
 
+
 class DatabaseService {
   static final DatabaseService instance = DatabaseService._init();
   static Database? _database;
@@ -127,7 +128,7 @@ class DatabaseService {
         END
       ''');
     } catch (e) {
-      print('FTS4 is not supported on this platform. Fallback to LIKE search enabled. Error: $e');
+      debugPrint('FTS4 is not supported on this platform. Fallback to LIKE search enabled. Error: $e');
     }
   }
 
@@ -183,6 +184,30 @@ class DatabaseService {
     );
   }
 
+  Future<void> updateCardField(int id, Map<String, dynamic> fields) async {
+    final db = await instance.database;
+    await db.update('LoyaltyCardDbIds', fields, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> deleteCards(List<int> ids) async {
+    if (ids.isEmpty) return;
+    final db = await instance.database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    await db.delete('LoyaltyCardDbIds', where: 'id IN ($placeholders)', whereArgs: ids);
+  }
+
+  Future<void> archiveCards(List<int> ids, bool archived) async {
+    if (ids.isEmpty) return;
+    final db = await instance.database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    await db.update(
+      'LoyaltyCardDbIds',
+      {'archive_status': archived ? 1 : 0},
+      where: 'id IN ($placeholders)',
+      whereArgs: ids,
+    );
+  }
+
   // --- LoyaltyGroup CRUD Operations ---
 
   Future<String> insertGroup(LoyaltyGroup group) async {
@@ -221,6 +246,21 @@ class DatabaseService {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  Future<void> reorderGroups(List<LoyaltyGroup> groups) async {
+    if (groups.isEmpty) return;
+    final db = await instance.database;
+    await db.transaction((txn) async {
+      for (int i = 0; i < groups.length; i++) {
+        await txn.update(
+          'LoyaltyCardDbGroups',
+          {'order': i},
+          where: 'id = ?',
+          whereArgs: [groups[i].id],
+        );
+      }
+    });
   }
 
   // --- Card-Group Relationships ---
@@ -308,7 +348,7 @@ class DatabaseService {
         ''', ['$query*']);
         return maps.map((map) => LoyaltyCard.fromMap(map)).toList();
       } catch (e) {
-        print('FTS search failed, falling back to LIKE. Error: $e');
+        debugPrint('FTS search failed, falling back to LIKE. Error: $e');
       }
     }
 

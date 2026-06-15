@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../data/repositories/card_repository.dart';
 import '../../../../domain/models/card.dart';
@@ -19,6 +20,8 @@ class CardsViewModel extends ChangeNotifier {
   // Selection mode for bulk operations
   bool _isSelectionMode = false;
   final Set<int> _selectedCardIds = {};
+
+  Timer? _searchDebounce;
 
   CardsViewModel({CardRepository? repository}) : _repository = repository ?? CardRepository();
 
@@ -98,7 +101,14 @@ class CardsViewModel extends ChangeNotifier {
 
   void setSearchQuery(String query) {
     _searchQuery = query;
-    loadCards();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), loadCards);
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 
   void setSortCriterion(SortCriterion criterion) {
@@ -218,17 +228,13 @@ class CardsViewModel extends ChangeNotifier {
   }
 
   Future<void> bulkDelete() async {
-    for (final id in _selectedCardIds) {
-      await _repository.deleteCard(id);
-    }
+    await _repository.deleteCards(_selectedCardIds.toList());
     toggleSelectionMode();
     await loadCards();
   }
 
   Future<void> bulkArchive(bool archive) async {
-    for (final id in _selectedCardIds) {
-      await _repository.setCardArchived(id, archive);
-    }
+    await _repository.archiveCards(_selectedCardIds.toList(), archive);
     toggleSelectionMode();
     await loadCards();
   }

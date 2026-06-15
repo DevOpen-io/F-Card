@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:barcode_widget/barcode_widget.dart';
 import '../../../../domain/models/card.dart';
 import 'package:zcard/ui/core/theme.dart';
+import 'package:zcard/ui/core/card_utils.dart';
 import '../view_models/cards_view_model.dart';
 import '../../card_detail/views/card_detail_view.dart';
 import '../../scanner/views/scanner_view.dart';
@@ -251,6 +252,13 @@ class _DashboardViewState extends State<DashboardView> {
               ),
               if (viewModel.isSelectionMode) ...[
                 IconButton(
+                  icon: const Icon(Icons.label_outline, color: AppTheme.primaryBlue, size: 20),
+                  tooltip: 'Gruba Ekle',
+                  onPressed: viewModel.groups.isEmpty
+                      ? null
+                      : () => _showBulkGroupAssignDialog(context, viewModel),
+                ),
+                IconButton(
                   icon: const Icon(Icons.archive_outlined, color: AppTheme.warningOrange, size: 20),
                   onPressed: () => _showBulkArchiveDialog(context, viewModel),
                 ),
@@ -342,7 +350,7 @@ class _DashboardViewState extends State<DashboardView> {
       itemBuilder: (context, index) {
         final card = viewModel.cards[index];
         final isSelected = viewModel.selectedCardIds.contains(card.id);
-        final textColor = _getContrastColor(card.headerColor);
+        final textColor = getContrastColor(card.headerColor);
 
         return GestureDetector(
           onTap: () {
@@ -407,9 +415,9 @@ class _DashboardViewState extends State<DashboardView> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: BarcodeWidget(
-                        barcode: _getBarcode(card.barcodeType),
+                        barcode: getBarcodeType(card.barcodeType),
                         data: card.cardId,
-                        width: _is2DBarcode(card.barcodeType) ? 42 : double.infinity,
+                        width: is2DBarcode(card.barcodeType) ? 42 : double.infinity,
                         height: 42,
                         drawText: false,
                         color: Colors.black,
@@ -575,6 +583,36 @@ class _DashboardViewState extends State<DashboardView> {
     );
   }
 
+  void _showBulkGroupAssignDialog(BuildContext context, CardsViewModel viewModel) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Gruba Ekle'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: viewModel.groups.length,
+            itemBuilder: (context, index) {
+              final group = viewModel.groups[index];
+              return ListTile(
+                leading: const Icon(Icons.label_outline),
+                title: Text(group.id),
+                onTap: () {
+                  viewModel.bulkAssignGroup(group.id);
+                  Navigator.pop(context);
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('İptal')),
+        ],
+      ),
+    );
+  }
+
   void _showBulkDeleteDialog(BuildContext context, CardsViewModel viewModel) {
     showDialog(
       context: context,
@@ -733,7 +771,7 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
   }
 
   Widget _buildCardContent(LoyaltyCard card, bool headerOnly) {
-    final textColor = _getContrastColor(card.headerColor);
+    final textColor = getContrastColor(card.headerColor);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -806,10 +844,10 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
                   ],
                 ),
                 child: BarcodeWidget(
-                  barcode: _getBarcode(card.barcodeType),
+                  barcode: getBarcodeType(card.barcodeType),
                   data: card.cardId,
-                  width: _is2DBarcode(card.barcodeType) ? 160 : 220,
-                  height: _is2DBarcode(card.barcodeType) ? 160 : 60,
+                  width: is2DBarcode(card.barcodeType) ? 160 : 220,
+                  height: is2DBarcode(card.barcodeType) ? 160 : 60,
                   drawText: false,
                   color: Colors.black,
                   errorBuilder: (context, error) {
@@ -850,7 +888,7 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
               ),
               if (card.expiry != null)
                 Text(
-                  'SKT: ${_formatDate(card.expiry!)}',
+                  'SKT: ${formatCardDate(card.expiry!)}',
                   style: GoogleFonts.inter(fontSize: 11, color: textColor.withValues(alpha: 0.8)),
                 ),
             ],
@@ -862,45 +900,3 @@ class _DragAndDropReorderListState extends State<DragAndDropReorderList> {
 
 }
 
-// File-level helper functions accessible to both states in this file
-Barcode _getBarcode(String? type) {
-  switch (type?.toUpperCase()) {
-    case 'EAN_13':
-      return Barcode.ean13();
-    case 'EAN_8':
-      return Barcode.ean8();
-    case 'CODE_128':
-      return Barcode.code128();
-    case 'CODE_39':
-      return Barcode.code39();
-    case 'UPC_A':
-      return Barcode.upcA();
-    case 'UPC_E':
-      return Barcode.upcE();
-    case 'PDF_417':
-      return Barcode.pdf417();
-    case 'DATA_MATRIX':
-      return Barcode.dataMatrix();
-    case 'AZTEC':
-      return Barcode.aztec();
-    case 'QR_CODE':
-    default:
-      return Barcode.qrCode();
-  }
-}
-
-bool _is2DBarcode(String? type) {
-  if (type == null) return true;
-  final upper = type.toUpperCase();
-  return upper == 'QR_CODE' || upper == 'DATA_MATRIX' || upper == 'AZTEC';
-}
-
-String _formatDate(DateTime date) {
-  return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-}
-
-Color _getContrastColor(int argbColor) {
-  final color = Color(argbColor);
-  final double luminance = color.computeLuminance();
-  return luminance > 0.5 ? Colors.black : Colors.white;
-}

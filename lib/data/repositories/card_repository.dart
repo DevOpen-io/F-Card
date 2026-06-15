@@ -56,34 +56,32 @@ class CardRepository {
   }
 
   Future<void> setCardArchived(int id, bool archived) async {
-    final card = await _dbService.getCard(id);
-    if (card != null) {
-      await _dbService.updateCard(card.copyWith(archiveStatus: archived));
-    }
+    await _dbService.updateCardField(id, {'archive_status': archived ? 1 : 0});
   }
 
   Future<void> setCardStarred(int id, bool starred) async {
-    final card = await _dbService.getCard(id);
-    if (card != null) {
-      await _dbService.updateCard(card.copyWith(starStatus: starred));
-    }
+    await _dbService.updateCardField(id, {'star_status': starred ? 1 : 0});
   }
 
   Future<void> updateCardBalance(int id, String balance, {String? balanceType}) async {
-    final card = await _dbService.getCard(id);
-    if (card != null) {
-      await _dbService.updateCard(card.copyWith(
-        balance: balance,
-        balanceType: balanceType ?? card.balanceType,
-      ));
-    }
+    final fields = <String, dynamic>{'balance': balance};
+    if (balanceType != null) fields['balance_type'] = balanceType;
+    await _dbService.updateCardField(id, fields);
   }
 
   Future<void> updateCardLastUsed(int id) async {
-    final card = await _dbService.getCard(id);
-    if (card != null) {
-      await _dbService.updateCard(card.copyWith(lastUsed: DateTime.now()));
-    }
+    await _dbService.updateCardField(
+      id,
+      {'last_used': DateTime.now().millisecondsSinceEpoch},
+    );
+  }
+
+  Future<void> deleteCards(List<int> ids) async {
+    await _dbService.deleteCards(ids);
+  }
+
+  Future<void> archiveCards(List<int> ids, bool archived) async {
+    await _dbService.archiveCards(ids, archived);
   }
 
   // --- Group Management ---
@@ -101,9 +99,7 @@ class CardRepository {
   }
 
   Future<void> reorderGroups(List<LoyaltyGroup> groups) async {
-    for (int i = 0; i < groups.length; i++) {
-      await _dbService.updateGroupOrder(groups[i].id, i);
-    }
+    await _dbService.reorderGroups(groups);
   }
 
   Future<List<String>> getCardGroups(int cardId) async {

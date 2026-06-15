@@ -22,7 +22,7 @@ class SettingsView extends StatefulWidget {
 class _SettingsViewState extends State<SettingsView> {
   final ImportExportService _importExportService = ImportExportService();
 
-  Future<void> _exportBackup(BuildContext context) async {
+  Future<void> _exportBackup() async {
     final passwordController = TextEditingController();
     final confirm = await showDialog<bool>(
       context: context,
@@ -88,7 +88,7 @@ class _SettingsViewState extends State<SettingsView> {
     }
   }
 
-  Future<void> _importBackup(BuildContext context) async {
+  Future<void> _importBackup() async {
     // Pick the file
     final result = await FilePicker.pickFiles(
       type: FileType.any, // Android may block custom extensions unless any is selected
@@ -175,7 +175,7 @@ class _SettingsViewState extends State<SettingsView> {
     );
   }
 
-  Future<void> _importThirdParty(BuildContext context, String type) async {
+  Future<void> _importThirdParty(String type) async {
     final result = await FilePicker.pickFiles(
       type: FileType.any,
       withData: true,
@@ -305,13 +305,13 @@ class _SettingsViewState extends State<SettingsView> {
             leading: const Icon(Icons.cloud_upload_outlined, color: AppTheme.primaryBlue),
             title: const Text('Verileri Dışa Aktar', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('Şifreli ZIP yedek dosyası oluşturur ve paylaşır', style: TextStyle(fontSize: 12)),
-            onTap: () => _exportBackup(context),
+            onTap: () => _exportBackup(),
           ),
           ListTile(
             leading: const Icon(Icons.cloud_download_outlined, color: AppTheme.successGreen),
             title: const Text('Verileri İçe Aktar', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('F-Card yedeğini geri yükler', style: TextStyle(fontSize: 12)),
-            onTap: () => _importBackup(context),
+            onTap: () => _importBackup(),
           ),
 
           const SizedBox(height: 16),
@@ -322,25 +322,25 @@ class _SettingsViewState extends State<SettingsView> {
             leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
             title: const Text('Stocard Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('Stocard JSON yedek dosyasını içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty(context, 'stocard'),
+            onTap: () => _importThirdParty('stocard'),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
             title: const Text('Catima Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('Catima ZIP veya CSV yedeğini içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty(context, 'catima'),
+            onTap: () => _importThirdParty('catima'),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
             title: const Text('Fidme Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('Fidme JSON yedek dosyasını içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty(context, 'fidme'),
+            onTap: () => _importThirdParty('fidme'),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
             title: const Text('VoucherVault Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
             subtitle: const Text('VoucherVault JSON yedeğini içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty(context, 'vouchervault'),
+            onTap: () => _importThirdParty('vouchervault'),
           ),
 
           const SizedBox(height: 32),

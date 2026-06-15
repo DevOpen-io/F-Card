@@ -249,7 +249,7 @@ class _CardEditViewState extends State<CardEditView> {
         maximumColorCount: 8,
       );
       final Color? color = paletteGenerator.dominantColor?.color ?? paletteGenerator.vibrantColor?.color;
-      if (color != null) {
+      if (color != null && mounted) {
         setState(() {
           _headerColor = color.toARGB32();
         });
@@ -357,6 +357,7 @@ class _CardEditViewState extends State<CardEditView> {
     if (!_formKey.currentState!.validate()) return;
 
     final card = widget.card;
+    final viewModel = context.read<CardsViewModel>();
 
     // Check if barcode details are edited and warn
     if (card != null &&
@@ -397,7 +398,6 @@ class _CardEditViewState extends State<CardEditView> {
       archiveStatus: card?.archiveStatus ?? false,
     );
 
-    final viewModel = context.read<CardsViewModel>();
     if (card == null) {
       await viewModel.addCard(newCard);
     } else {
@@ -420,9 +420,10 @@ class _CardEditViewState extends State<CardEditView> {
       canPop: !_isDirty,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+        final navigator = Navigator.of(context);
         final shouldPop = await _onWillPop();
         if (shouldPop && mounted) {
-          Navigator.pop(context);
+          navigator.pop();
         }
       },
       child: Scaffold(
