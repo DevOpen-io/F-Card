@@ -196,6 +196,52 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Widget _buildControls(CardsViewModel viewModel) {
+    if (viewModel.isSelectionMode) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${viewModel.selectedCardIds.length} seçildi',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.primaryBlue,
+              ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.label_outline, color: AppTheme.primaryBlue, size: 20),
+                  tooltip: 'Gruba Ekle',
+                  onPressed: viewModel.groups.isEmpty
+                      ? null
+                      : () => _showBulkGroupAssignDialog(context, viewModel),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.archive_outlined, color: AppTheme.warningOrange, size: 20),
+                  tooltip: 'Arşivle',
+                  onPressed: () => _showBulkArchiveDialog(context, viewModel),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: AppTheme.errorRed, size: 20),
+                  tooltip: 'Sil',
+                  onPressed: () => _showBulkDeleteDialog(context, viewModel),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  tooltip: 'İptal',
+                  onPressed: viewModel.toggleSelectionMode,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
       child: Row(
@@ -234,6 +280,7 @@ class _DashboardViewState extends State<DashboardView> {
             ],
           ),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(
                 icon: Icon(Icons.view_agenda_outlined,
@@ -250,32 +297,10 @@ class _DashboardViewState extends State<DashboardView> {
                     color: _viewType == 'list' ? AppTheme.primaryBlue : Colors.grey, size: 20),
                 onPressed: () => setState(() => _viewType = 'list'),
               ),
-              if (viewModel.isSelectionMode) ...[
-                IconButton(
-                  icon: const Icon(Icons.label_outline, color: AppTheme.primaryBlue, size: 20),
-                  tooltip: 'Gruba Ekle',
-                  onPressed: viewModel.groups.isEmpty
-                      ? null
-                      : () => _showBulkGroupAssignDialog(context, viewModel),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.archive_outlined, color: AppTheme.warningOrange, size: 20),
-                  onPressed: () => _showBulkArchiveDialog(context, viewModel),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: AppTheme.errorRed, size: 20),
-                  onPressed: () => _showBulkDeleteDialog(context, viewModel),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: viewModel.toggleSelectionMode,
-                ),
-              ] else ...[
-                IconButton(
-                  icon: const Icon(Icons.checklist_rtl_outlined, size: 20),
-                  onPressed: viewModel.toggleSelectionMode,
-                ),
-              ],
+              IconButton(
+                icon: const Icon(Icons.checklist_rtl_outlined, size: 20),
+                onPressed: viewModel.toggleSelectionMode,
+              ),
             ],
           ),
         ],
