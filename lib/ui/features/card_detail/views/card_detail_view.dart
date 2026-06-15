@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flip_card/flip_card.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../../domain/models/card.dart';
 import 'package:zcard/ui/core/theme.dart';
 import 'package:zcard/ui/core/card_utils.dart';
@@ -37,15 +39,11 @@ class _CardDetailViewState extends State<CardDetailView> {
     super.initState();
     _settings = context.read<SettingsViewModel>();
     _loadFullCard();
-    
-    // We defer heavy operations (platform calls, database writes, and heavy widget rendering)
-    // until after the slide transition completes to guarantee 100% butter-smooth transitions.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future.delayed(const Duration(milliseconds: 350), () {
         if (mounted) {
-          setState(() {
-            _isTransitionFinished = true;
-          });
+          setState(() => _isTransitionFinished = true);
           _applyHardwareSettings();
           context.read<CardsViewModel>().useCard(widget.cardId);
         }
@@ -65,15 +63,14 @@ class _CardDetailViewState extends State<CardDetailView> {
       }
     } catch (e) {
       debugPrint('Error loading full card details: $e');
-      if (mounted) {
-        setState(() => _isCardLoading = false);
-      }
+      if (mounted) setState(() => _isCardLoading = false);
     }
   }
 
   Future<void> _applyHardwareSettings() async {
-    final isMobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
-    
+    final isMobile = defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+
     if (isMobile && _settings.isWakelockEnabled) {
       try {
         await WakelockPlus.enable();
@@ -92,7 +89,8 @@ class _CardDetailViewState extends State<CardDetailView> {
   }
 
   Future<void> _restoreHardwareSettings() async {
-    final isMobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+    final isMobile = defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
 
     if (isMobile && _settings.isWakelockEnabled) {
       try {
@@ -120,123 +118,205 @@ class _CardDetailViewState extends State<CardDetailView> {
   @override
   Widget build(BuildContext context) {
     final cardsViewModel = context.read<CardsViewModel>();
-    
+
     if (_isCardLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final card = _card;
     if (card == null) {
-      return const Scaffold(
-        body: Center(child: Text('Kart bulunamadı.')),
-      );
+      return const Scaffold(body: Center(child: Text('Kart bulunamadı.')));
     }
 
     final textColor = getContrastColor(card.headerColor);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(card.store),
-        actions: [
-          IconButton(
-            icon: Icon(
-              card.starStatus ? Icons.star : Icons.star_border,
-              color: card.starStatus ? Colors.amber : null,
+      body: Stack(
+        children: [
+          // Scrollable content — no AppBar, starts from top
+          SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.spaceXL,
+              0,
+              AppTheme.spaceXL,
+              AppTheme.space3XL,
             ),
-            onPressed: () async {
-              await cardsViewModel.toggleCardStar(card.id!);
-              _loadFullCard();
-            },
+            child: SafeArea(
+              bottom: true,
+              child: Column(
+                children: [
+                  // Space for floating controls
+                  const SizedBox(height: 60),
+
+                  // 3D Flip Card
+                  FlipCard(
+                    key: _cardKey,
+                    flipOnTouch: true,
+                    direction: FlipDirection.HORIZONTAL,
+                    front: _buildFrontCard(card, textColor, cardsViewModel),
+                    back: _buildBackCard(card, textColor, cardsViewModel),
+                  ),
+
+                  const SizedBox(height: AppTheme.space3XL),
+
+                  // Physical card photos
+                  if (_isTransitionFinished)
+                    _buildPhotosSection(card)
+                  else
+                    const SizedBox(height: 180),
+
+                  const SizedBox(height: AppTheme.space3XL),
+                ],
+              ),
+            ),
           ),
-          IconButton(
-            icon: const Icon(Icons.flip_to_back),
-            onPressed: () => _cardKey.currentState?.toggleCard(),
+
+          // Floating transparent nav controls
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceMD,
+                vertical: AppTheme.spaceSM,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _glassButton(
+                    icon: Icons.arrow_back_ios_new_rounded,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  Row(
+                    children: [
+                      _glassButton(
+                        icon: card.starStatus
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        iconColor: card.starStatus ? Colors.amber.shade300 : null,
+                        onTap: () async {
+                          await cardsViewModel.toggleCardStar(card.id!);
+                          _loadFullCard();
+                        },
+                      ),
+                      const SizedBox(width: AppTheme.spaceSM),
+                      _glassButton(
+                        icon: Icons.flip_to_back_rounded,
+                        onTap: () => _cardKey.currentState?.toggleCard(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-          child: Column(
-            children: [
-              // 1. 3D Flip Card
-              FlipCard(
-                key: _cardKey,
-                flipOnTouch: true,
-                direction: FlipDirection.HORIZONTAL,
-                front: _buildFrontCard(card, textColor),
-                back: _buildBackCard(card, textColor, cardsViewModel),
+    );
+  }
+
+  Widget _glassButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color? iconColor,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.32),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.18),
+                width: 0.5,
               ),
-
-              const SizedBox(height: 32),
-
-              // 2. Physical Card Photos Section (Carousel)
-              if (_isTransitionFinished)
-                _buildPhotosSection(card)
-              else
-                const SizedBox(height: 180),
-
-              const SizedBox(height: 32),
-            ],
+            ),
+            child: Icon(
+              icon,
+              size: 18,
+              color: iconColor ?? Colors.white.withValues(alpha: 0.9),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFrontCard(LoyaltyCard card, Color textColor) {
+  Widget _buildFrontCard(
+    LoyaltyCard card,
+    Color textColor,
+    CardsViewModel cardsViewModel,
+  ) {
+    final baseColor = Color(card.headerColor);
     return Container(
       width: double.infinity,
-      height: 380,
       decoration: BoxDecoration(
-        color: Color(card.headerColor),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        gradient: AppTheme.cardGradient(baseColor),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.15),
+          width: 0.5,
+        ),
+        boxShadow: AppTheme.shadowColoredCard(baseColor),
       ),
-      padding: const EdgeInsets.all(24.0),
+      padding: const EdgeInsets.all(AppTheme.space2XL),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Header Row
+          // Header row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: Colors.white.withValues(alpha: 0.22),
                       shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.3),
+                        width: 0.5,
+                      ),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       card.store.isNotEmpty ? card.store[0].toUpperCase() : 'C',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w800,
                         color: textColor,
-                        fontSize: 20,
+                        fontSize: 22,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    card.store,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
+                  const SizedBox(width: AppTheme.spaceMD),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.store,
+                        style: GoogleFonts.outfit(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: textColor,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      if (card.expiry != null)
+                        Text(
+                          'SKT: ${formatCardDate(card.expiry!)}',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: textColor.withValues(alpha: 0.65),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -245,19 +325,25 @@ class _CardDetailViewState extends State<CardDetailView> {
                   onTap: () => _showBalanceUpdateDialog(context, card),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
+                      horizontal: AppTheme.spaceMD,
+                      vertical: AppTheme.spaceXS + 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(16),
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        width: 0.5,
+                      ),
                     ),
                     child: Text(
-                      '${card.balance} ${card.balanceType ?? ''}',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                      '${card.balance}\n${card.balanceType ?? ''}',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                         color: textColor,
+                        height: 1.2,
                       ),
                     ),
                   ),
@@ -265,17 +351,24 @@ class _CardDetailViewState extends State<CardDetailView> {
             ],
           ),
 
-          // Central Barcode Card Layout
+          const SizedBox(height: AppTheme.space2XL),
+
+          // Barcode panel
           Center(
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.space2XL,
+                vertical: AppTheme.spaceXL,
+              ),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    blurRadius: 16,
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 24,
+                    offset: const Offset(0, 6),
+                    spreadRadius: -4,
                   ),
                 ],
               ),
@@ -287,56 +380,61 @@ class _CardDetailViewState extends State<CardDetailView> {
                           child: BarcodeWidget(
                             barcode: getBarcodeType(card.barcodeType),
                             data: card.cardId,
-                            width: is2DBarcode(card.barcodeType) ? 180 : 250,
-                            height: is2DBarcode(card.barcodeType) ? 180 : 90,
+                            width: is2DBarcode(card.barcodeType) ? 190 : 260,
+                            height: is2DBarcode(card.barcodeType) ? 190 : 96,
                             drawText: false,
                             color: Colors.black,
                             errorBuilder: (context, error) {
-                              debugPrint('Barcode rendering failed for type ${card.barcodeType}, falling back to CODE 128. Error: $error');
+                              debugPrint(
+                                'Barcode render failed for ${card.barcodeType}, using CODE128. Error: $error',
+                              );
                               return BarcodeWidget(
                                 barcode: Barcode.code128(),
                                 data: card.cardId,
-                                width: 250,
-                                height: 90,
+                                width: 260,
+                                height: 96,
                                 drawText: false,
                                 color: Colors.black,
                                 errorBuilder: (context, err) => Center(
                                   child: Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                  child: Text(
-                                    card.cardId,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 2,
+                                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                    child: Text(
+                                      card.cardId,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 14,
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 2,
+                                      ),
                                     ),
                                   ),
-                                ),
                                 ),
                               );
                             },
                           ),
                         )
-                      : const SizedBox(
-                          width: 250,
-                          height: 90,
+                      : SizedBox(
+                          width: 260,
+                          height: 96,
                           child: Center(
                             child: SizedBox(
                               width: 24,
                               height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(card.headerColor),
+                              ),
                             ),
                           ),
                         ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppTheme.spaceMD),
                   Text(
                     card.cardId,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black87,
-                      letterSpacing: 2,
-                      fontWeight: FontWeight.w500,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: Colors.black54,
+                      letterSpacing: 2.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -344,19 +442,26 @@ class _CardDetailViewState extends State<CardDetailView> {
             ),
           ),
 
-          // Footer Row
+          const SizedBox(height: AppTheme.spaceXL),
+
+          // Footer
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 'F-Card',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: textColor.withValues(alpha: 0.6),
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: textColor.withValues(alpha: 0.45),
+                  letterSpacing: 0.5,
                 ),
               ),
-              Icon(Icons.info_outline, color: textColor.withValues(alpha: 0.8)),
+              Icon(
+                Icons.info_outline_rounded,
+                color: textColor.withValues(alpha: 0.5),
+                size: 18,
+              ),
             ],
           ),
         ],
@@ -369,135 +474,208 @@ class _CardDetailViewState extends State<CardDetailView> {
     Color textColor,
     CardsViewModel viewModel,
   ) {
+    final baseColor = Color(card.headerColor);
     return Container(
       width: double.infinity,
-      height: 380,
       decoration: BoxDecoration(
-        color: Color(card.headerColor),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        gradient: AppTheme.cardGradient(baseColor),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.15),
+          width: 0.5,
+        ),
+        boxShadow: AppTheme.shadowColoredCard(baseColor),
       ),
-      padding: const EdgeInsets.all(24.0),
+      padding: const EdgeInsets.all(AppTheme.space2XL),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Title
+          // Title row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Kart Bilgileri',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                'Kart Detayları',
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                   color: textColor,
+                  letterSpacing: -0.2,
                 ),
               ),
-              IconButton(
-                icon: Icon(Icons.copy, color: textColor, size: 20),
-                onPressed: () {
+              GestureDetector(
+                onTap: () {
                   Clipboard.setData(ClipboardData(text: card.cardId));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Kart numarası panoya kopyalandı.'),
-                      duration: Duration(seconds: 1),
+                    SnackBar(
+                      content: Text(
+                        'Kart numarası kopyalandı.',
+                        style: GoogleFonts.inter(fontSize: 13),
+                      ),
+                      duration: const Duration(seconds: 2),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                      ),
                     ),
                   );
                 },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTheme.spaceMD,
+                    vertical: AppTheme.spaceXS + 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.copy_rounded, color: textColor, size: 14),
+                      const SizedBox(width: AppTheme.spaceXS),
+                      Text(
+                        'Kopyala',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
 
-          // Scrollable Info Area
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12.0),
-              child: ListView(
-                physics: const ClampingScrollPhysics(),
+          const SizedBox(height: AppTheme.spaceXL),
+
+          // Info rows
+          Container(
+            padding: const EdgeInsets.all(AppTheme.spaceMD),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.1),
+                width: 0.5,
+              ),
+            ),
+            child: Column(
+              children: [
+                _backInfoRow('Barkod Tipi', card.barcodeType ?? 'QR_CODE', textColor),
+                if (card.validFrom != null) ...[
+                  _infoDivider(textColor),
+                  _backInfoRow('Başlangıç', formatCardDate(card.validFrom!), textColor),
+                ],
+                if (card.expiry != null) ...[
+                  _infoDivider(textColor),
+                  _backInfoRow('Son Kullanma', formatCardDate(card.expiry!), textColor),
+                ],
+              ],
+            ),
+          ),
+
+          if (card.note.isNotEmpty) ...[
+            const SizedBox(height: AppTheme.spaceMD),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppTheme.spaceMD),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  width: 0.5,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildBackInfoRow(
-                    'Barkod Tipi',
-                    card.barcodeType ?? 'QR_CODE',
-                    textColor,
-                  ),
-                  if (card.validFrom != null)
-                    _buildBackInfoRow(
-                      'Başlangıç',
-                      formatCardDate(card.validFrom!),
-                      textColor,
-                    ),
-                  if (card.expiry != null)
-                    _buildBackInfoRow(
-                      'Son Kullanma',
-                      formatCardDate(card.expiry!),
-                      textColor,
-                    ),
-                  const Divider(color: Colors.white24),
                   Text(
-                    'Notlar:',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: textColor.withValues(alpha: 0.8),
+                    'Not',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: textColor.withValues(alpha: 0.55),
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: AppTheme.spaceXS),
                   Text(
-                    card.note.isNotEmpty ? card.note : 'Not eklenmemiş.',
-                    style: TextStyle(fontSize: 14, color: textColor),
+                    card.note,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      color: textColor,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
+          ],
 
-          // Action Buttons
+          const SizedBox(height: AppTheme.spaceXL),
+
+          // Action buttons
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              TextButton.icon(
-                onPressed: () async {
-                  await Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CardEditView(card: card),
-                    ),
-                  );
-                  _loadFullCard();
-                },
-                icon: Icon(Icons.edit_outlined, color: textColor, size: 18),
-                label: Text('Düzenle', style: TextStyle(color: textColor)),
-                style: TextButton.styleFrom(backgroundColor: Colors.white12),
+              Expanded(
+                child: _cardActionButton(
+                  icon: Icons.edit_outlined,
+                  label: 'Düzenle',
+                  textColor: textColor,
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CardEditView(card: card),
+                      ),
+                    );
+                    _loadFullCard();
+                  },
+                ),
               ),
-              TextButton.icon(
-                onPressed: () {
-                  viewModel.archiveCard(card.id!, !card.archiveStatus);
-                  Navigator.pop(context);
-                },
-                icon: Icon(
-                  card.archiveStatus
+              const SizedBox(width: AppTheme.spaceSM),
+              Expanded(
+                child: _cardActionButton(
+                  icon: card.archiveStatus
                       ? Icons.unarchive_outlined
                       : Icons.archive_outlined,
-                  color: textColor,
-                  size: 18,
+                  label: card.archiveStatus ? 'Geri Al' : 'Arşivle',
+                  textColor: textColor,
+                  onTap: () {
+                    viewModel.archiveCard(card.id!, !card.archiveStatus);
+                    Navigator.pop(context);
+                  },
                 ),
-                label: Text(
-                  card.archiveStatus ? 'Geri Al' : 'Arşivle',
-                  style: TextStyle(color: textColor),
-                ),
-                style: TextButton.styleFrom(backgroundColor: Colors.white12),
               ),
-              IconButton(
-                onPressed: () => _confirmDelete(context, viewModel, card.id!),
-                icon: const Icon(Icons.delete_outline, color: Colors.white70),
-                style: IconButton.styleFrom(backgroundColor: Colors.black26),
+              const SizedBox(width: AppTheme.spaceSM),
+              GestureDetector(
+                onTap: () => _confirmDelete(context, viewModel, card.id!),
+                child: Container(
+                  height: 42,
+                  width: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.red.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+                    border: Border.all(
+                      color: Colors.red.withValues(alpha: 0.3),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.delete_outline_rounded,
+                    color: textColor.withValues(alpha: 0.8),
+                    size: 20,
+                  ),
+                ),
               ),
             ],
           ),
@@ -506,29 +684,74 @@ class _CardDetailViewState extends State<CardDetailView> {
     );
   }
 
-  Widget _buildBackInfoRow(String label, String value, Color textColor) {
+  Widget _cardActionButton({
+    required IconData icon,
+    required String label,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 42,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(AppTheme.radiusMD),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.18),
+            width: 0.5,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: textColor, size: 16),
+            const SizedBox(width: AppTheme.spaceXS),
+            Text(
+              label,
+              style: GoogleFonts.inter(
+                color: textColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _backInfoRow(String label, String value, Color textColor) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.spaceXS),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 13,
-              color: textColor.withValues(alpha: 0.7),
+              color: textColor.withValues(alpha: 0.6),
             ),
           ),
           Text(
             value,
-            style: TextStyle(
+            style: GoogleFonts.inter(
               fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w600,
               color: textColor,
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _infoDivider(Color textColor) {
+    return Divider(
+      height: 1,
+      thickness: 0.5,
+      color: textColor.withValues(alpha: 0.15),
     );
   }
 
@@ -542,14 +765,16 @@ class _CardDetailViewState extends State<CardDetailView> {
 
     if (images.isEmpty) return const SizedBox();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Kart Görselleri',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppTheme.spaceMD),
         SizedBox(
           height: 180,
           child: ListView.builder(
@@ -559,16 +784,19 @@ class _CardDetailViewState extends State<CardDetailView> {
               final img = images[index];
               return Container(
                 width: 280,
-                margin: const EdgeInsets.only(right: 16),
+                margin: const EdgeInsets.only(right: AppTheme.spaceLG),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  color: Theme.of(itemContext).brightness == Brightness.dark
-                      ? const Color(0xFF1C1C1E)
-                      : Colors.white,
-                  border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+                  color: isDark ? AppTheme.surfaceDark : Colors.white,
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.07)
+                        : Colors.black.withValues(alpha: 0.06),
+                    width: 0.5,
+                  ),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusLG),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -585,13 +813,13 @@ class _CardDetailViewState extends State<CardDetailView> {
                               end: Alignment.topCenter,
                             ),
                           ),
-                          padding: const EdgeInsets.all(8.0),
+                          padding: const EdgeInsets.all(AppTheme.spaceSM),
                           child: Text(
                             img['title']!,
-                            style: const TextStyle(
+                            style: GoogleFonts.inter(
                               fontSize: 12,
                               color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -612,13 +840,17 @@ class _CardDetailViewState extends State<CardDetailView> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Bakiye / Puan Güncelle'),
+        title: Text(
+          'Bakiye Güncelle',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+        ),
         content: TextField(
           controller: controller,
           keyboardType: TextInputType.text,
-          decoration: const InputDecoration(
-            hintText: 'Bakiye veya Puan girin',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: 'Bakiye veya puan girin',
+            hintStyle: GoogleFonts.inter(color: AppTheme.textSecondary),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
@@ -628,13 +860,10 @@ class _CardDetailViewState extends State<CardDetailView> {
           ),
           TextButton(
             onPressed: () async {
-              await context.read<CardsViewModel>().updateCardBalance(
-                card.id!,
-                controller.text,
-              );
-              if (context.mounted) {
-                Navigator.pop(context);
-              }
+              await context
+                  .read<CardsViewModel>()
+                  .updateCardBalance(card.id!, controller.text);
+              if (context.mounted) Navigator.pop(context);
               _loadFullCard();
             },
             child: const Text('Güncelle'),
@@ -644,15 +873,14 @@ class _CardDetailViewState extends State<CardDetailView> {
     );
   }
 
-  void _confirmDelete(
-    BuildContext context,
-    CardsViewModel viewModel,
-    int cardId,
-  ) {
+  void _confirmDelete(BuildContext context, CardsViewModel viewModel, int cardId) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Kartı Sil'),
+        title: Text(
+          'Kartı Sil',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+        ),
         content: const Text('Bu kart tamamen silinecektir. Emin misiniz?'),
         actions: [
           TextButton(
@@ -662,8 +890,8 @@ class _CardDetailViewState extends State<CardDetailView> {
           TextButton(
             onPressed: () {
               viewModel.deleteCard(cardId);
-              Navigator.pop(context); // Close dialog
-              Navigator.pop(context); // Exit detail screen
+              Navigator.pop(context);
+              Navigator.pop(context);
             },
             child: const Text(
               'Sil',
@@ -674,6 +902,7 @@ class _CardDetailViewState extends State<CardDetailView> {
       ),
     );
   }
+
   Widget _buildCardImage(String path) {
     if (path.startsWith('data:image/') && path.contains(';base64,')) {
       return SafeBase64Image(base64String: path, fit: BoxFit.cover);
@@ -712,9 +941,7 @@ class _SafeBase64ImageState extends State<SafeBase64Image> {
   @override
   void didUpdateWidget(SafeBase64Image oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.base64String != widget.base64String) {
-      _decodeBytes();
-    }
+    if (oldWidget.base64String != widget.base64String) _decodeBytes();
   }
 
   void _decodeBytes() {

@@ -4,7 +4,7 @@ import '../../../../data/repositories/card_repository.dart';
 import '../../../../domain/models/card.dart';
 import '../../../../domain/models/group.dart';
 
-enum SortCriterion { alpha, lastUsed, expiry }
+enum SortCriterion { dateAdded, alpha, lastUsed }
 
 class CardsViewModel extends ChangeNotifier {
   final CardRepository _repository;
@@ -13,7 +13,7 @@ class CardsViewModel extends ChangeNotifier {
   List<LoyaltyGroup> _groups = [];
   String? _selectedGroupId;
   String _searchQuery = '';
-  SortCriterion _sortCriterion = SortCriterion.lastUsed;
+  SortCriterion _sortCriterion = SortCriterion.dateAdded;
   bool _isAscending = false;
   bool _isLoading = false;
 
@@ -74,17 +74,15 @@ class CardsViewModel extends ChangeNotifier {
 
       int comparison = 0;
       switch (_sortCriterion) {
+        case SortCriterion.dateAdded:
+          comparison = (a.id ?? 0).compareTo(b.id ?? 0);
+          break;
         case SortCriterion.alpha:
           comparison = a.store.toLowerCase().compareTo(b.store.toLowerCase());
           break;
         case SortCriterion.lastUsed:
           final aTime = a.lastUsed?.millisecondsSinceEpoch ?? 0;
           final bTime = b.lastUsed?.millisecondsSinceEpoch ?? 0;
-          comparison = aTime.compareTo(bTime);
-          break;
-        case SortCriterion.expiry:
-          final aTime = a.expiry?.millisecondsSinceEpoch ?? double.maxFinite.toInt();
-          final bTime = b.expiry?.millisecondsSinceEpoch ?? double.maxFinite.toInt();
           comparison = aTime.compareTo(bTime);
           break;
       }

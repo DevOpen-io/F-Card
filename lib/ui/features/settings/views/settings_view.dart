@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,7 +11,6 @@ import '../../dashboard/view_models/cards_view_model.dart';
 import 'package:zcard/data/services/import_export_service.dart';
 import '../widgets/import_progress_sheet.dart';
 import 'archived_cards_view.dart';
-
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -27,16 +27,19 @@ class _SettingsViewState extends State<SettingsView> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Yedeği Şifrele ve Dışa Aktar'),
+        title: Text(
+          'Yedeği Şifrele ve Dışa Aktar',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Güvenliğiniz için yedek dosyanızı bir şifreyle korumanız gerekir. Bu şifreyi geri yüklerken kullanacaksınız.',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+              style: GoogleFonts.inter(fontSize: 13, color: AppTheme.textSecondary),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppTheme.spaceLG),
             TextField(
               controller: passwordController,
               obscureText: true,
@@ -48,7 +51,10 @@ class _SettingsViewState extends State<SettingsView> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('İptal'),
+          ),
           TextButton(
             onPressed: () {
               if (passwordController.text.trim().isEmpty) {
@@ -70,14 +76,15 @@ class _SettingsViewState extends State<SettingsView> {
     try {
       final tempDir = await getTemporaryDirectory();
       final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
-      final backupPath = p.join(tempDir.path, 'zcard_backup_$timestamp.zcard');
+      final backupPath = p.join(tempDir.path, 'fcard_backup_$timestamp.fcard');
 
       await _importExportService.exportBackup(backupPath, passwordController.text.trim());
 
-      // Share the file
-      await Share.shareXFiles(
-        [XFile(backupPath)],
-        text: 'F-Card Güvenli Sadakat Kartları Yedeği',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(backupPath)],
+          text: 'F-Card Güvenli Sadakat Kartları Yedeği',
+        ),
       );
     } catch (e) {
       if (mounted) {
@@ -89,9 +96,8 @@ class _SettingsViewState extends State<SettingsView> {
   }
 
   Future<void> _importBackup() async {
-    // Pick the file
     final result = await FilePicker.pickFiles(
-      type: FileType.any, // Android may block custom extensions unless any is selected
+      type: FileType.any,
       withData: true,
     );
 
@@ -108,16 +114,19 @@ class _SettingsViewState extends State<SettingsView> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Yedeği Geri Yükle'),
+          title: Text(
+            'Yedeği Geri Yükle',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Yedek dosyasını açmak için belirlediğiniz şifreyi girin.\nDosya: ${selectedFile.name}',
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
+                style: GoogleFonts.inter(fontSize: 13, color: AppTheme.textSecondary),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppTheme.spaceLG),
               TextField(
                 controller: passwordController,
                 obscureText: true,
@@ -129,7 +138,10 @@ class _SettingsViewState extends State<SettingsView> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('İptal'),
+            ),
             TextButton(
               onPressed: () {
                 if (passwordController.text.trim().isEmpty) {
@@ -169,7 +181,7 @@ class _SettingsViewState extends State<SettingsView> {
             context.read<CardsViewModel>().loadCards();
             context.read<CardsViewModel>().loadGroups();
           }
-          return 'Yedek başarıyla geri yüklendi ve kartlar listelendi!';
+          return 'Yedek başarıyla geri yüklendi!';
         },
       ),
     );
@@ -216,162 +228,309 @@ class _SettingsViewState extends State<SettingsView> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsViewModel>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ayarlar'),
+        title: Text(
+          'Ayarlar',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.spaceXL,
+          AppTheme.spaceSM,
+          AppTheme.spaceXL,
+          AppTheme.space3XL,
+        ),
         children: [
-          // Section 1: Appearance
-          _buildSectionHeader('Görünüm ve Tema'),
-          _buildSettingTile(
-            title: 'Koyu Tema',
-            subtitle: 'Uygulama renk şemasını değiştirin',
-            trailing: SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text('Sistem', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text('Açık', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  label: Text('Koyu', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                ),
-              ],
-              selected: {settings.themeMode},
-              onSelectionChanged: (newSelection) {
-                if (newSelection.isNotEmpty) {
-                  settings.setThemeMode(newSelection.first);
-                }
-              },
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          // Section: Appearance
+          _sectionLabel('Görünüm'),
+          _settingsGroup([
+            _themeTile(settings),
+            _divider(),
+            SwitchListTile(
+              title: Text(
+                'OLED Siyah Teması',
+                style: Theme.of(context).listTileTheme.titleTextStyle,
+              ),
+              subtitle: Text(
+                'OLED ekranlarda tamamen siyah arka plan',
+                style: Theme.of(context).listTileTheme.subtitleTextStyle,
+              ),
+              value: settings.isOledTheme,
+              onChanged: isDark ? (val) => settings.setOledTheme(val) : null,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceLG,
+                vertical: AppTheme.spaceXS,
               ),
             ),
-          ),
-          SwitchListTile(
-            title: const Text('OLED Siyah Teması', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('OLED ekranlarda tamamen siyah arka plan kullanır', style: TextStyle(fontSize: 12)),
-            value: settings.isOledTheme,
-            activeThumbColor: AppTheme.primaryBlue,
-            onChanged: (settings.themeMode == ThemeMode.light)
-                ? null
-                : (val) => settings.setOledTheme(val),
-          ),
+          ]),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.space2XL),
 
-          // Section 2: Card View Behavior
-          _buildSectionHeader('Kart Ekranı Davranışları'),
-          SwitchListTile(
-            title: const Text('Maksimum Parlaklık', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Barkod gösterilirken ekran parlaklığını maksimize eder', style: TextStyle(fontSize: 12)),
-            value: settings.isBrightnessMaximized,
-            activeThumbColor: AppTheme.primaryBlue,
-            onChanged: settings.setBrightnessMaximized,
-          ),
-          SwitchListTile(
-            title: const Text('Ekranı Açık Tut', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Kart açıkken ekranın kararmasını engeller', style: TextStyle(fontSize: 12)),
-            value: settings.isWakelockEnabled,
-            activeThumbColor: AppTheme.primaryBlue,
-            onChanged: settings.setWakelockEnabled,
-          ),
+          // Section: Card behavior
+          _sectionLabel('Kart Ekranı'),
+          _settingsGroup([
+            SwitchListTile(
+              title: Text(
+                'Maksimum Parlaklık',
+                style: Theme.of(context).listTileTheme.titleTextStyle,
+              ),
+              subtitle: Text(
+                'Barkod gösterilirken parlaklığı maksimize eder',
+                style: Theme.of(context).listTileTheme.subtitleTextStyle,
+              ),
+              value: settings.isBrightnessMaximized,
+              onChanged: settings.setBrightnessMaximized,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceLG,
+                vertical: AppTheme.spaceXS,
+              ),
+            ),
+            _divider(),
+            SwitchListTile(
+              title: Text(
+                'Ekranı Açık Tut',
+                style: Theme.of(context).listTileTheme.titleTextStyle,
+              ),
+              subtitle: Text(
+                'Kart açıkken ekranın kararmasını engeller',
+                style: Theme.of(context).listTileTheme.subtitleTextStyle,
+              ),
+              value: settings.isWakelockEnabled,
+              onChanged: settings.setWakelockEnabled,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.spaceLG,
+                vertical: AppTheme.spaceXS,
+              ),
+            ),
+          ]),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.space2XL),
 
-          // Section 3: Backup & Restore
-          _buildSectionHeader('Kart Yönetimi ve Yedekleme'),
-          ListTile(
-            leading: const Icon(Icons.archive_outlined, color: AppTheme.primaryBlue),
-            title: const Text('Arşivlenmiş Kartlar', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Arşive kaldırdığınız kartları yönetin', style: TextStyle(fontSize: 12)),
-            onTap: () {
-              Navigator.push(
+          // Section: Backup
+          _sectionLabel('Yedekleme'),
+          _settingsGroup([
+            _actionTile(
+              context,
+              icon: Icons.archive_outlined,
+              iconColor: AppTheme.primaryBlue,
+              title: 'Arşivlenmiş Kartlar',
+              subtitle: 'Arşive kaldırılan kartları görüntüle',
+              onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const ArchivedCardsView()),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.cloud_upload_outlined, color: AppTheme.primaryBlue),
-            title: const Text('Verileri Dışa Aktar', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Şifreli ZIP yedek dosyası oluşturur ve paylaşır', style: TextStyle(fontSize: 12)),
-            onTap: () => _exportBackup(),
-          ),
-          ListTile(
-            leading: const Icon(Icons.cloud_download_outlined, color: AppTheme.successGreen),
-            title: const Text('Verileri İçe Aktar', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('F-Card yedeğini geri yükler', style: TextStyle(fontSize: 12)),
-            onTap: () => _importBackup(),
-          ),
+              ),
+            ),
+            _divider(),
+            _actionTile(
+              context,
+              icon: Icons.cloud_upload_outlined,
+              iconColor: AppTheme.primaryBlue,
+              title: 'Verileri Dışa Aktar',
+              subtitle: 'Şifreli yedek dosyası oluştur',
+              onTap: _exportBackup,
+            ),
+            _divider(),
+            _actionTile(
+              context,
+              icon: Icons.cloud_download_outlined,
+              iconColor: AppTheme.successGreen,
+              title: 'Verileri İçe Aktar',
+              subtitle: 'F-Card yedeğini geri yükle',
+              onTap: _importBackup,
+            ),
+          ]),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: AppTheme.space2XL),
 
-          // Section 4: Competitors Migration
-          _buildSectionHeader('Diğer Uygulamalardan Geçiş'),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
-            title: const Text('Stocard Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Stocard JSON yedek dosyasını içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty('stocard'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
-            title: const Text('Catima Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Catima ZIP veya CSV yedeğini içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty('catima'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
-            title: const Text('Fidme Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('Fidme JSON yedek dosyasını içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty('fidme'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz, color: AppTheme.warningOrange),
-            title: const Text('VoucherVault Yedeği Yükle', style: TextStyle(fontWeight: FontWeight.w500)),
-            subtitle: const Text('VoucherVault JSON yedeğini içe aktarır', style: TextStyle(fontSize: 12)),
-            onTap: () => _importThirdParty('vouchervault'),
-          ),
+          // Section: Migration
+          _sectionLabel('Diğer Uygulamalardan Geçiş'),
+          _settingsGroup([
+            _actionTile(
+              context,
+              icon: Icons.swap_horiz_rounded,
+              iconColor: AppTheme.warningOrange,
+              title: 'Stocard',
+              subtitle: 'Stocard JSON yedeğini içe aktar',
+              onTap: () => _importThirdParty('stocard'),
+            ),
+            _divider(),
+            _actionTile(
+              context,
+              icon: Icons.swap_horiz_rounded,
+              iconColor: AppTheme.warningOrange,
+              title: 'Catima',
+              subtitle: 'Catima ZIP veya CSV yedeğini içe aktar',
+              onTap: () => _importThirdParty('catima'),
+            ),
+            _divider(),
+            _actionTile(
+              context,
+              icon: Icons.swap_horiz_rounded,
+              iconColor: AppTheme.warningOrange,
+              title: 'Fidme',
+              subtitle: 'Fidme JSON yedeğini içe aktar',
+              onTap: () => _importThirdParty('fidme'),
+            ),
+            _divider(),
+            _actionTile(
+              context,
+              icon: Icons.swap_horiz_rounded,
+              iconColor: AppTheme.warningOrange,
+              title: 'VoucherVault',
+              subtitle: 'VoucherVault JSON yedeğini içe aktar',
+              onTap: () => _importThirdParty('vouchervault'),
+            ),
+          ]),
 
-          const SizedBox(height: 32),
+          const SizedBox(height: AppTheme.space3XL),
         ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title) {
+  Widget _sectionLabel(String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+      padding: const EdgeInsets.only(
+        left: AppTheme.spaceXS,
+        bottom: AppTheme.spaceSM,
+      ),
       child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.bold,
-          color: AppTheme.primaryBlue,
+        title.toUpperCase(),
+        style: GoogleFonts.inter(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppTheme.textSecondary,
+          letterSpacing: 0.8,
         ),
       ),
     );
   }
 
-  Widget _buildSettingTile({
+  Widget _settingsGroup(List<Widget> children) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        border: Border.all(
+          color: theme.colorScheme.outline,
+          width: 0.5,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radiusLG),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: children,
+        ),
+      ),
+    );
+  }
+
+  Widget _divider() {
+    return Divider(
+      height: 1,
+      thickness: 0.5,
+      indent: AppTheme.spaceLG,
+      endIndent: 0,
+      color: Theme.of(context).dividerTheme.color,
+    );
+  }
+
+  Widget _themeTile(SettingsViewModel settings) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceLG,
+        vertical: AppTheme.spaceMD,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tema',
+                  style: Theme.of(context).listTileTheme.titleTextStyle,
+                ),
+                Text(
+                  'Renk şeması',
+                  style: Theme.of(context).listTileTheme.subtitleTextStyle,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppTheme.spaceSM),
+          SegmentedButton<ThemeMode>(
+            segments: const [
+              ButtonSegment(
+                value: ThemeMode.system,
+                label: Text('Sistem', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              ),
+              ButtonSegment(
+                value: ThemeMode.light,
+                label: Text('Açık', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              ),
+              ButtonSegment(
+                value: ThemeMode.dark,
+                label: Text('Koyu', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              ),
+            ],
+            selected: {settings.themeMode},
+            onSelectionChanged: (newSelection) {
+              if (newSelection.isNotEmpty) settings.setThemeMode(newSelection.first);
+            },
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionTile(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
     required String title,
     required String subtitle,
-    required Widget trailing,
+    required VoidCallback onTap,
   }) {
     return ListTile(
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      trailing: trailing,
+      onTap: onTap,
+      leading: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: iconColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSM),
+        ),
+        child: Icon(icon, color: iconColor, size: 18),
+      ),
+      title: Text(
+        title,
+        style: Theme.of(context).listTileTheme.titleTextStyle,
+      ),
+      subtitle: Text(
+        subtitle,
+        style: Theme.of(context).listTileTheme.subtitleTextStyle,
+      ),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        color: AppTheme.textSecondary.withValues(alpha: 0.5),
+        size: 20,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.spaceLG,
+        vertical: AppTheme.spaceXS,
+      ),
     );
   }
 }
